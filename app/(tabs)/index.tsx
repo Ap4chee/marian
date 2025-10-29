@@ -1,16 +1,23 @@
 import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Platform, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 
 import { HelloWave } from '@/components/hello-wave';
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useFetchData } from '@/hooks/useFetchData';
+import { StudentsListResult } from '@/types/api';
 import { Link } from 'expo-router';
 
 export default function HomeScreen() {
+  const { data, loading, error } = useFetchData<StudentsListResult>('http://moria.umcs.lublin.pl/api/students_list');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
+  const [selectedStudentName, setSelectedStudentName] = useState<string | null>(null);
   return (
     <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
+      headerBackgroundColor={{ light: '#092b0bff', dark: '#6198a8ff' }}
       headerImage={
         <Image
           source={require('@/assets/images/partial-react-logo.png')}
@@ -74,6 +81,71 @@ export default function HomeScreen() {
           <ThemedText type="defaultSemiBold">app-example</ThemedText>.
         </ThemedText>
       </ThemedView>
+
+      <ThemedView style={styles.stepContainer}>
+        <ThemedText type="subtitle">Wyszukaj swojego rocznika</ThemedText>
+        
+        {loading && <ThemedText>Ładowanie danych...</ThemedText>}
+        {error && <ThemedText style={{ color: 'red' }}>Błąd: {error}</ThemedText>}
+        
+        {data && (
+          <>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Wpisz nazwę rocznika..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholderTextColor="#999"
+            />
+            
+            {selectedStudentId && (
+              <ThemedView style={styles.selectedBox}>
+                <ThemedText type="defaultSemiBold" style={{ color: '#007AFF' }}>
+                  ✓ Wybrany rocznik: {selectedStudentName}
+                </ThemedText>
+                <ThemedText style={{ color: '#020101ff' }}>
+                  ID: {selectedStudentId}
+                </ThemedText>
+              </ThemedView>
+            )}
+            
+            <ThemedText type="defaultSemiBold">
+              Znaleziono: {data.array?.filter((student) => 
+                student.name && 
+                student.name.trim() !== '' &&
+                student.name.toLowerCase().includes(searchQuery.toLowerCase())
+              ).length || 0} roczników
+            </ThemedText>
+            
+            {data.array
+              ?.filter((student) => 
+                student.name && 
+                student.name.trim() !== '' &&
+                student.name.toLowerCase().includes(searchQuery.toLowerCase())
+              )
+              .map((student) => (
+                <TouchableOpacity
+                  key={student.id}
+                  style={[
+                    styles.studentItem,
+                    selectedStudentId === student.id && styles.studentItemSelected
+                  ]}
+                  onPress={() => {
+                    setSelectedStudentId(student.id);
+                    setSelectedStudentName(student.name);
+                  }}
+                >
+                  <ThemedText style={selectedStudentId === student.id ? styles.selectedText : {}}>
+                    {student.name}
+                  </ThemedText>
+                  <ThemedText style={[styles.studentId, selectedStudentId === student.id && styles.selectedText]}>
+                    ID: {student.id}
+                  </ThemedText>
+                </TouchableOpacity>
+              ))}
+          </>
+        )}
+      </ThemedView>
     </ParallaxScrollView>
   );
 }
@@ -94,5 +166,45 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     position: 'absolute',
+  },
+  searchInput: {
+    height: 40,
+    borderWidth: 1,
+    borderColor: '#692d2dff',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 16,
+    backgroundColor: '#290e0eff',
+    marginVertical: 8,
+  },
+  studentItem: {
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#471515ff',
+    borderRadius: 8,
+    marginVertical: 4,
+    backgroundColor: '#502121ff',
+  },
+  studentItemSelected: {
+    borderColor: '#007AFF',
+    backgroundColor: '#192d3bff',
+    borderWidth: 2,
+  },
+  studentId: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 4,
+  },
+  selectedText: {
+    color: '#007AFF',
+    fontWeight: '600',
+  },
+  selectedBox: {
+    padding: 12,
+    backgroundColor: '#121c24ff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#007AFF',
+    marginVertical: 8,
   },
 });
