@@ -10,7 +10,17 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Start the app
+2. Start the proxy server (required for API communication)
+
+   ```bash
+   cd proxy-server
+   npm install
+   npm start
+   ```
+
+   The proxy server will run on `http://localhost:3000`. If testing on a physical device, update the IP address in `app/(tabs)/index.tsx` to your computer's local IPv4 address.
+
+3. Start the app (in a new terminal)
 
    ```bash
    npx expo start
