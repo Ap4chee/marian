@@ -1,32 +1,157 @@
+import axios from 'axios';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
 import { HelloWave } from '@/components/hello-wave';
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { useFetchData } from '@/hooks/useFetchData';
-import { ActivityListResult, StudentsListResult } from '@/types/api';
+import { ActivityListResult } from '@/types/api';
 import { Link } from 'expo-router';
 
 export default function HomeScreen() {
-  const { data, loading, error } = useFetchData<StudentsListResult>('http://10.72.169.222:3000/api/students_list');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
-  const [selectedStudentName, setSelectedStudentName] = useState<string | null>(null);
-  
-  // Hook do pobierania planu zajęć - ID na sztywno dla testu
-  const { 
-    data: activities, 
-    loading: activitiesLoading, 
-    error: activitiesError 
-  } = useFetchData<ActivityListResult>(
-    'http://10.72.169.222:3000/api/activity_list_for_students',
-    { 
-      body: { id: 840 }
-    }
-  );
+  const [activities, setActivities] = useState<ActivityListResult | null>(null);
+  const [activitiesLoading, setActivitiesLoading] = useState<boolean>(true);
+  const [activitiesError, setActivitiesError] = useState<string | null>(null);
+
+  // Pobieranie danych - próba różnych nazw parametrów
+  useEffect(() => {
+    const fetchActivities = async () => {
+      try {
+        setActivitiesLoading(true);
+        setActivitiesError(null);
+
+        const id = 840;
+
+        // Próba 1: student_id zamiast id
+        console.log('=== Próba 1: student_id ===');
+        try {
+          const response1 = await axios({
+            method: 'GET',
+            url: 'http://moria.umcs.lublin.pl/api/activity_list_for_students',
+            data: JSON.stringify({ student_id: id }),
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'PostmanRuntime/7.49.0',
+            },
+          });
+
+          console.log('Odpowiedź (student_id):', response1.data);
+          
+          if (response1.data.status !== 'error') {
+            setActivities(response1.data);
+            return;
+          }
+        } catch (err1) {
+          console.log('❌ student_id:', err1.message);
+        }
+
+        // Próba 2: students_id
+        console.log('=== Próba 2: students_id ===');
+        try {
+          const response2 = await axios({
+            method: 'GET',
+            url: 'http://moria.umcs.lublin.pl/api/activity_list_for_students',
+            data: JSON.stringify({ students_id: id }),
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'PostmanRuntime/7.49.0',
+            },
+          });
+
+          console.log('Odpowiedź (students_id):', response2.data);
+          
+          if (response2.data.status !== 'error') {
+            setActivities(response2.data);
+            return;
+          }
+        } catch (err2) {
+          console.log('❌ students_id:', err2.message);
+        }
+
+        // Próba 3: student_group_id
+        console.log('=== Próba 3: student_group_id ===');
+        try {
+          const response3 = await axios({
+            method: 'GET',
+            url: 'http://moria.umcs.lublin.pl/api/activity_list_for_students',
+            data: JSON.stringify({ student_group_id: id }),
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'PostmanRuntime/7.49.0',
+            },
+          });
+
+          console.log('Odpowiedź (student_group_id):', response3.data);
+          
+          if (response3.data.status !== 'error') {
+            setActivities(response3.data);
+            return;
+          }
+        } catch (err3) {
+          console.log('❌ student_group_id:', err3.message);
+        }
+
+        // Próba 4: group_id
+        console.log('=== Próba 4: group_id ===');
+        try {
+          const response4 = await axios({
+            method: 'GET',
+            url: 'http://moria.umcs.lublin.pl/api/activity_list_for_students',
+            data: JSON.stringify({ group_id: id }),
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'PostmanRuntime/7.49.0',
+            },
+          });
+
+          console.log('Odpowiedź (group_id):', response4.data);
+          
+          if (response4.data.status !== 'error') {
+            setActivities(response4.data);
+            return;
+          }
+        } catch (err4) {
+          console.log('❌ group_id:', err4.message);
+        }
+
+        // Próba 5: Bez parametrów (może API zwróci info co potrzebuje)
+        console.log('=== Próba 5: Bez parametrów ===');
+        try {
+          const response5 = await axios({
+            method: 'GET',
+            url: 'http://moria.umcs.lublin.pl/api/activity_list_for_students',
+            data: JSON.stringify({}),
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'PostmanRuntime/7.49.0',
+            },
+          });
+
+          console.log('Odpowiedź (pusty body):', response5.data);
+          
+          if (response5.data.status !== 'error') {
+            setActivities(response5.data);
+            return;
+          }
+        } catch (err5) {
+          console.log('❌ Pusty body:', err5.message);
+        }
+
+        throw new Error('Żadna nazwa parametru nie zadziałała');
+
+      } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : 'Nieznany błąd';
+        setActivitiesError(errorMsg);
+        console.error('❌ Wszystkie próby zawiodły - sprawdź dokumentację API');
+      } finally {
+        setActivitiesLoading(false);
+      }
+    };
+
+    fetchActivities();
+  }, []);
 
   return (
     <ParallaxScrollView
